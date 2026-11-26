@@ -68,6 +68,21 @@ As of this phase, this folder's Terraform state is stored remotely instead of on
 
 ## ⚙️ Run Commands
 
+Before running Terraform, generate an SSH key pair if you do not already have one at `~/.ssh/id_ansible`:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/id_ansible -N ""
+```
+
+Add the public key as `TF_VAR_public_key` in `~/.zshrc` so Terraform can read it in future shells:
+
+```bash
+grep -qxF 'export TF_VAR_public_key="$(cat ~/.ssh/id_ansible.pub)"' ~/.zshrc || echo 'export TF_VAR_public_key="$(cat ~/.ssh/id_ansible.pub)"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+Keep `~/.ssh/id_ansible` (the private key) out of Git. The Terraform variable uses the `.pub` public key.
+
 ```bash
 cd terraform-modular
 terraform init
@@ -88,8 +103,8 @@ Run Ansible against the resulting instance:
 
 ```bash
 cd ../ansible-project
-ansible-playbook -i inventory.ini playbook.yml
-ansible-playbook -i inventory.ini monitoring.yml
+ansible-galaxy collection install community.docker
+ansible-playbook compose_deploy.yml
 ```
 
 ---
@@ -115,7 +130,8 @@ monitor-1 ansible_host=<instance-id>
 ## 🧭 Notes
 
 - The original `terraform/` folder is kept as-is as the import-based reference and stays on local state intentionally; this folder is the current version of the infrastructure and now uses remote state.
-- CI checks (`terraform validate`, `ansible-lint`) are planned but not yet automated.
+- GitHub Actions CI runs Terraform formatting and validation, Ansible syntax and lint checks, and Docker Compose configuration and image-build checks. [Successful CI run #6](https://github.com/kjdirectioner/aws-devops-webops-lab/actions/runs/45807829027).
+- The manually triggered CD workflow applies the Terraform configuration and deploys the Compose stack through Ansible. [Successful manual CD run #1](https://github.com/kjdirectioner/aws-devops-webops-lab/actions/runs/44508397660).
 
 ---
 

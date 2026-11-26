@@ -263,9 +263,9 @@ This single-instance, public-IP setup was later redesigned for zero public expos
 
 ---
 
-## 🧭 Next Step
+## 🧭 Later Project Phases
 
-The public-facing single instance managed here was the last phase built on a default VPC. The next phase re-architects the network to remove that public exposure entirely.
+The public-facing single instance managed in this phase was later redesigned for private compute and controlled ingress. The network design was first proven manually in [Phase 5](./5-manual-network-rearchitecture.md), then codified in Terraform in [Phase 6](./6-terraform-modular.md).
 
 >📚 This file is part of the documentation series under /docs/
 Next: [05 — Manual Network Re-Architecture](./5-manual-network-rearchitecture.md) →

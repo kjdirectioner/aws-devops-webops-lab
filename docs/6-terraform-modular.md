@@ -141,6 +141,21 @@ The legacy `terraform/` folder (Phase 04, import-based, public-IP layout) intent
 
 ## ▶️ Run Terraform
 
+Generate an SSH key pair if you do not already have one at `~/.ssh/id_ansible`:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/id_ansible -N ""
+```
+
+Add its public key to `TF_VAR_public_key` in `~/.zshrc`. This lets Terraform read the key automatically in future shells:
+
+```bash
+grep -qxF 'export TF_VAR_public_key="$(cat ~/.ssh/id_ansible.pub)"' ~/.zshrc || echo 'export TF_VAR_public_key="$(cat ~/.ssh/id_ansible.pub)"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+The Terraform configuration needs the public key only. Keep the private key (`~/.ssh/id_ansible`) out of Git.
+
 ```bash
 cd terraform-modular
 terraform init
@@ -183,21 +198,27 @@ The private-subnet instance has no public IP and no reachable private IP from th
 - `ansible-project/ansible.cfg` defines an SSH `ProxyCommand` that runs `aws ec2-instance-connect send-ssh-public-key` and `open-tunnel` against that instance ID before every connection, using `%n` (the inventory hostname) as the instance ID.
 - This means EICE tunneling happens automatically and transparently on every `ansible-playbook` run — no manual `aws ec2-instance-connect open-tunnel` step or temporary bastion is needed.
 
-This closes the gap noted in earlier drafts of this doc. Running:
+This closes the gap noted in earlier drafts of this doc. The following commands are the legacy apt-based deployment path, retained for the earlier setup; they are not the current Compose deployment:
 
 ```bash
 ansible-playbook -i ansible-project/inventory.ini ansible-project/playbook.yml
 ansible-playbook -i ansible-project/inventory.ini ansible-project/monitoring.yml
 ```
 
-now deploys Nginx and the monitoring stack onto the private-subnet instance end-to-end, entirely through code.
+The current Phase 7 deployment uses Docker Compose:
+
+```bash
+ansible-playbook -i ansible-project/inventory.ini ansible-project/compose_deploy.yml
+```
+
+See [07 — Docker Containerisation](./7-docker-containerization.md) for the Compose deployment details.
 
 ## 🧭 Notes & Remaining Gaps
 
 - The original Phase 04 `terraform/` folder is left in place as the import-based, single-instance reference; `terraform-modular/` is the current version of the infrastructure.
 - Remote Terraform state (S3 + DynamoDB locking) is now configured for `terraform-modular/` — see the "Remote State" section above. `terraform/` (Phase 04) intentionally remains on local state, since it's a legacy reference and not the active infrastructure.
 - The S3 bucket and DynamoDB table backing remote state were provisioned manually, outside of Terraform — see "Bootstrap" above for why.
-- CI checks (`terraform validate`, `ansible-lint`, `docker build`) are not yet automated — planned once both the app and monitoring layers are containerised.
+- GitHub Actions CI is configured to validate Terraform formatting and configuration, syntax-check the Compose Ansible playbook, and run `ansible-lint`. These checks do not deploy infrastructure; see the repository's [CI workflow](../.github/workflows/ci.yml).
 
 ## 🎯 Expected Outcome
 

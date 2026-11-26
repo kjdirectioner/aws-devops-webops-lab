@@ -131,9 +131,9 @@ Expected result: the Phase 01 page is served through the ALB by the Compose-mana
 
 ---
 
-## 🧭 Next Step
+## ✅ Phase Complete
 
-Next, validate the Compose services and Prometheus targets on the EC2 instance. Further improvements could include a Grafana dashboard and a documented private access path for the monitoring interfaces.
+The Compose stack has been deployed and its Nginx, Prometheus, and Grafana endpoints passed the Ansible health checks. The deployment output is included in the [project README](../README.md#deployment-evidence).
 
 ---
 

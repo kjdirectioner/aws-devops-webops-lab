@@ -47,7 +47,7 @@ Ubuntu EC2 (Public Subnet)              ->      Multi-Tier VPC
 
 ### 🔄 Core Routing Dynamics
 
-1. **Inbound traffic plane** — Public subnets in two Availability Zones satisfy the AWS requirement for an Application Load Balancer. The ALB is the single ingress point for internet traffic on port 80/443 and forwards down to the private backend.
+1. **Inbound traffic plane** — Public subnets in two Availability Zones satisfy the AWS requirement for an Application Load Balancer. The ALB is the single ingress point for HTTP internet traffic on port 80 and forwards requests to the private backend.
 2. **Compute isolation** — The Nginx web server and monitoring stack moved entirely into a private subnet with zero public IP footprint.
 3. **Independent outbound path** — Package updates from the private instance resolve through the NAT Gateway in the public subnet, completely separate from the inbound EICE management tunnel.
 4. **Zero-exposure management plane** — Public SSH (port 22) is fully closed. Administrative access tunnels through an EC2 Instance Connect Endpoint sitting in the public subnet instead of a directly reachable port on the instance.
@@ -75,9 +75,9 @@ Ubuntu EC2 (Public Subnet)              ->      Multi-Tier VPC
 
 ---
 
-## 🧭 Next Step
+## 🧭 Later Project Phase
 
-With the network topology proven by hand, the next phase codifies this exact design as reusable Terraform modules, so it can be destroyed and rebuilt from code instead of AWS Console clicks.
+After this manual validation, [Phase 6 — Terraform Modular Refactor](./6-terraform-modular.md) codified the network design as reusable Terraform modules, making the topology reproducible from code.
 
 >📚 This file is part of the documentation series under /docs/
 Next: [06 — Terraform Modular Refactor](./6-terraform-modular.md) →
