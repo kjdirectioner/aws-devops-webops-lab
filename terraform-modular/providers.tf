@@ -6,7 +6,7 @@ terraform {
     }
   }
   backend "s3" {
-    bucket         = "tf-state-aws-devops-lab"
+    bucket         = "tf-state-file-aws-devops-lab"
     key            = "global/s3/terraform.tfstate"
     region         = "eu-north-1"
     dynamodb_table = "terraform-state-locks"
