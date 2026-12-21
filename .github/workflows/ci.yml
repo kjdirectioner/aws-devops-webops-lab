@@ -8,8 +8,10 @@ on:
       - 'ansible-project/**'
       - 'docker/**'
       - '.github/workflows/ci.yml'
+      - 'scripts/**'      
       - '!**/README.md'
       - '!**/screenshots/**'
+
   pull_request:
     branches: [ main ]
     paths:
@@ -17,8 +19,10 @@ on:
       - 'ansible-project/**'
       - 'docker/**'
       - '.github/workflows/ci.yml'
+      - 'scripts/**'
       - '!**/README.md'
       - '!**/screenshots/**'
+      
 
 jobs:
   terraform:
@@ -83,3 +87,14 @@ jobs:
 
       - name: Build Docker images
         run: docker compose build
+
+  bash:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Runner setup
+        uses: actions/checkout@v4
+
+      - name: Validate bash syntax
+        run: |
+          bash -n scripts/deploy.sh
+          bash -n scripts/verify_stack.sh

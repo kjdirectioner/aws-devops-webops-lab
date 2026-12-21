@@ -27,18 +27,13 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3 
 
-      - name: Terraform Apply
-        working-directory: terraform-modular
-        run: |
-          terraform init
-          terraform apply -auto-approve
-
-      - name: Wait for EC2 & EICE Readiness
-        working-directory: ansible-project
-        run: ansible all -m wait_for_connection -a "timeout=180 sleep=10"
-
-      - name: Install Ansible Collections & Deploy Stack
+      - name: Install Ansible Collections 
         working-directory: ansible-project
         run: |
           ansible-galaxy collection install community.docker
-          ansible-playbook compose_deploy.yml
+
+      - name: Deploy & Verify Lab
+        working-directory: scripts
+        run: |
+          chmod +x deploy.sh verify_stack.sh
+          ./deploy.sh
