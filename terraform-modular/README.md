@@ -131,7 +131,7 @@ monitor-1 ansible_host=<instance-id>
 
 - The original `terraform/` folder is kept as-is as the import-based reference and stays on local state intentionally; this folder is the current version of the infrastructure and now uses remote state.
 - GitHub Actions CI runs Terraform formatting and validation, Ansible syntax and lint checks, and Docker Compose configuration and image-build checks. [Successful CI run #6](https://github.com/kjdirectioner/aws-devops-webops-lab/actions/runs/45807829027).
-- The manually triggered CD workflow applies the Terraform configuration and deploys the Compose stack through Ansible. [Successful manual CD run #1](https://github.com/kjdirectioner/aws-devops-webops-lab/actions/runs/44508397660).
+- The manually triggered CD workflow runs `scripts/deploy.sh`, which applies Terraform, waits for Ansible connectivity, deploys standalone Nginx with `docker_deploy.yml`, and verifies the ALB response with `scripts/verify_stack.sh`. [Deploy Lab workflow](https://github.com/kjdirectioner/aws-devops-webops-lab/actions/workflows/cd.yml).
 
 ---
 
