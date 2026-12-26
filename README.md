@@ -43,18 +43,23 @@ AWS (EC2, VPC, ALB, NAT Gateway, EICE) · Terraform modules and remote state (S3
 
 ## Quick Start
 
-Prerequisites include AWS credentials and permissions, a configured Terraform remote-state backend, Terraform, AWS CLI, Ansible, and the `community.docker` collection. Generate a key if needed and make its public half available through `TF_VAR_public_key` in your shell; setup details are in the [Terraform Modular guide](terraform-modular/README.md). The script provisions Terraform resources, waits for Ansible connectivity, deploys standalone Nginx, and verifies the ALB response.
+Prerequisites: configure AWS CLI credentials with permissions for the lab resources, install Terraform and Ansible, and install the `community.docker` collection on the machine running Ansible. The Terraform backend must already exist: the configured S3 bucket stores state and the DynamoDB table provides state locking. See the [Phase 6 backend requirements](docs/6-terraform-modular.md#-remote-state-s3--dynamodb-locking) for the required setup and permissions. Then provision the lab, deploy standalone Nginx, and verify it through the ALB with:
 
 ```bash
-ssh-keygen -t ed25519 -f ~/.ssh/id_ansible -N ""
-grep -qxF 'export TF_VAR_public_key="$(cat ~/.ssh/id_ansible.pub)"' ~/.zshrc || echo 'export TF_VAR_public_key="$(cat ~/.ssh/id_ansible.pub)"' >> ~/.zshrc
-source ~/.zshrc
-ansible-galaxy collection install community.docker
-
 ./scripts/deploy.sh
 ```
 
-`scripts/deploy.sh` runs Terraform, waits for the generated EICE inventory target, deploys the standalone Nginx container, then calls `scripts/verify_stack.sh` to check the ALB returns HTTP 200 and the expected page text. The Compose deployment remains available separately in Phase 7.
+The script handles Terraform, SSH key setup, Ansible deployment, and ALB verification. On the first run, it creates `~/.ssh/id_ansible` if the key does not exist. Ansible sends the public key through EICE for temporary access. The separate Compose deployment is documented in [Phase 7](docs/7-docker-containerization.md).
+
+For interactive development access to the private EC2 instance, use EC2 Instance Connect instead of a direct SSH command (replace the placeholder with the instance ID):
+
+```bash
+aws ec2-instance-connect ssh --instance-id <instance-id> --os-user ubuntu
+```
+
+**Interactive access through EICE:** this screenshot shows a previous lab session and a running Nginx container. The instance and container IDs are historical; that lab instance has been destroyed.
+
+![Interactive EC2 Instance Connect session](screenshots/eice-remote-access.png)
 
 ## Project Guides
 
@@ -72,13 +77,19 @@ Supporting references: [Ansible deployment](ansible-project/README.md) · [Terra
 
 ## Deployment Evidence
 
+These screenshots document the deployment paths and CI checks. The Terraform and Ansible output is from a previous lab run; the instance has since been destroyed.
+
+**Automated Terraform and Ansible deployment:** Terraform provisions the lab, Ansible deploys Nginx, and the script verifies the ALB response.
+
+![Terraform apply, Ansible deployment, and ALB verification](screenshots/deployment-evidence.png)
+
+**Docker Compose deployment:** Nginx and the monitoring services were brought up and health checked.
+
 ![Compose deployment and health checks](screenshots/compose-deployment.png)
 
-GitHub Actions evidence:
+**Continuous integration:** GitHub Actions runs Terraform, Ansible, Compose, and Bash checks. The manually triggered CD workflow runs the deployment and ALB verification scripts.
 
 ![GitHub Actions CI checks passing](screenshots/ci-checks-passed.png)
-
-CI validates Terraform, Ansible, Compose, and Bash syntax. The manually triggered CD workflow runs the deployment and ALB verification scripts.
 
 - [CI checks — successful run #6](https://github.com/kjdirectioner/aws-devops-webops-lab/actions/runs/45807829027)
 - [Deploy Lab workflow](https://github.com/kjdirectioner/aws-devops-webops-lab/actions/workflows/cd.yml)

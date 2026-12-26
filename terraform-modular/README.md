@@ -68,20 +68,9 @@ As of this phase, this folder's Terraform state is stored remotely instead of on
 
 ## ⚙️ Run Commands
 
-Before running Terraform, generate an SSH key pair if you do not already have one at `~/.ssh/id_ansible`:
+For the complete deployment, run [`scripts/deploy.sh`](../scripts/deploy.sh) from the repository root after completing the [Quick Start prerequisites](../README.md#quick-start). It creates `~/.ssh/id_ansible` if needed, and Ansible sends the public key through EICE for temporary access. No manual key generation is required.
 
-```bash
-ssh-keygen -t ed25519 -f ~/.ssh/id_ansible -N ""
-```
-
-Add the public key as `TF_VAR_public_key` in `~/.zshrc` so Terraform can read it in future shells:
-
-```bash
-grep -qxF 'export TF_VAR_public_key="$(cat ~/.ssh/id_ansible.pub)"' ~/.zshrc || echo 'export TF_VAR_public_key="$(cat ~/.ssh/id_ansible.pub)"' >> ~/.zshrc
-source ~/.zshrc
-```
-
-Keep `~/.ssh/id_ansible` (the private key) out of Git. The Terraform variable uses the `.pub` public key.
+The commands below cover direct Terraform operations when you want to inspect or manage infrastructure separately. They do not run the Ansible deployment or ALB verification.
 
 ```bash
 cd terraform-modular

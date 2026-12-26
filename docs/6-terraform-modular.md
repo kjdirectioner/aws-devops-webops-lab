@@ -141,20 +141,15 @@ The legacy `terraform/` folder (Phase 04, import-based, public-IP layout) intent
 
 ## ▶️ Run Terraform
 
-Generate an SSH key pair if you do not already have one at `~/.ssh/id_ansible`:
+For the complete deployment — Terraform provisioning, SSH key setup, Ansible deployment, and ALB verification — run the deploy script from the repository root after completing the prerequisites in the [Quick Start](../README.md#quick-start):
 
 ```bash
-ssh-keygen -t ed25519 -f ~/.ssh/id_ansible -N ""
+./scripts/deploy.sh
 ```
 
-Add its public key to `TF_VAR_public_key` in `~/.zshrc`. This lets Terraform read the key automatically in future shells:
+The script creates `~/.ssh/id_ansible` if the private key does not already exist. Ansible uses EICE to send its public key for temporary access. The private key stays on the control machine and is not committed; no `TF_VAR_public_key` setup is required.
 
-```bash
-grep -qxF 'export TF_VAR_public_key="$(cat ~/.ssh/id_ansible.pub)"' ~/.zshrc || echo 'export TF_VAR_public_key="$(cat ~/.ssh/id_ansible.pub)"' >> ~/.zshrc
-source ~/.zshrc
-```
-
-The Terraform configuration needs the public key only. Keep the private key (`~/.ssh/id_ansible`) out of Git.
+The commands below are for managing Terraform separately. They provision infrastructure but do not run the Ansible deployment or ALB verification. If you later run Ansible manually, make sure the local SSH key exists first.
 
 ```bash
 cd terraform-modular
