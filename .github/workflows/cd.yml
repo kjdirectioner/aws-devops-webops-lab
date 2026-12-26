@@ -17,13 +17,6 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: eu-north-1
 
-      - name: Generate Ephemeral SSH Keypair & Set TF_VAR
-        run: |
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-          ssh-keygen -t ed25519 -f ~/.ssh/id_ansible -N "" -q
-          echo "TF_VAR_public_key=$(cat ~/.ssh/id_ansible.pub)" >> $GITHUB_ENV
-
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3 
 

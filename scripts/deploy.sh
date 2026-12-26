@@ -10,6 +10,13 @@ terraform apply -auto-approve
 
 ALB_DNS=$(terraform output -raw load_balancer_url)
 
+if [ ! -f "$HOME/.ssh/id_ansible" ]; then
+  echo "No SSH key found at ~/.ssh/id_ansible. Generating ephemeral keypair..."
+  mkdir -p "$HOME/.ssh"
+  chmod 700 "$HOME/.ssh"
+  ssh-keygen -t ed25519 -f "$HOME/.ssh/id_ansible" -N "" -q
+fi
+
 cd "$dir/../ansible-project"
 
 ready=false

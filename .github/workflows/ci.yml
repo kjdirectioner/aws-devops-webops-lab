@@ -45,8 +45,6 @@ jobs:
 
       - name: terraform validate 
         run: terraform validate
-        env:
-          TF_VAR_public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDummyKeyForCIValidationOnly ci@github"
 
   ansible:
     runs-on: ubuntu-latest
