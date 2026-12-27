@@ -39,11 +39,11 @@ The ALB is deployed across two Availability Zones, while the single EC2 instance
 
 ## Technology
 
-AWS (EC2, VPC, ALB, NAT Gateway, EICE) · Terraform modules and remote state (S3 with DynamoDB locking) · Ubuntu · Ansible · Docker Compose · Prometheus · Grafana
+AWS (EC2, VPC, ALB, NAT Gateway, EICE) · Terraform modules and remote state (S3-native locking) · Ubuntu · Ansible · Docker Compose · Prometheus · Grafana
 
 ## Quick Start
 
-Prerequisites: configure AWS CLI credentials with permissions for the lab resources, install Terraform and Ansible, and install the `community.docker` collection on the machine running Ansible. The Terraform backend must already exist: the configured S3 bucket stores state and the DynamoDB table provides state locking. See the [Phase 6 backend requirements](docs/6-terraform-modular.md#-remote-state-s3--dynamodb-locking) for the required setup and permissions. Then provision the lab, deploy standalone Nginx, and verify it through the ALB with:
+Prerequisites: configure AWS CLI credentials with permissions for the lab resources, install Terraform and Ansible, and install the `community.docker` collection on the machine running Ansible. The Terraform backend bucket must already exist; S3 stores the state and lock file. See the [Phase 6 backend requirements](docs/6-terraform-modular.md#-remote-state-s3-locking) for the required setup and permissions. Then provision the lab, deploy standalone Nginx, and verify it through the ALB with:
 
 ```bash
 ./scripts/deploy.sh

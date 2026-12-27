@@ -57,7 +57,7 @@ This is the same shape proven manually in Phase 05, now expressed entirely as Te
 | `terraform-modular/variables.tf` | Region, VPC CIDR, AMI, instance type |
 | `terraform-modular/terraform.tfvars` | Local non-secret variable values |
 | `terraform-modular/outputs.tf` | Private IP of the instance, ALB DNS name |
-| `terraform-modular/providers.tf` | AWS provider config **and** the S3 + DynamoDB remote state backend |
+| `terraform-modular/providers.tf` | AWS provider config **and** the S3 remote state backend with native lock file |
 | `terraform-modular/modules/vpc` | Custom VPC, public/private subnets, IGW, NAT gateway |
 | `terraform-modular/modules/security_groups` | `alb_sg`, `app_sg`, `eice_sg` |
 | `terraform-modular/modules/compute` | EC2 instance, ALB, target group, listener, EICE |
@@ -92,48 +92,40 @@ Manually-built network (Phase 05)
   -> move state off local disk into a locked S3 backend
 ```
 
-## 🔒 Remote State (S3 + DynamoDB Locking)
+## 🔒 Remote State (S3 Locking)
 
-`terraform-modular/` no longer keeps `terraform.tfstate` on the local machine. `providers.tf` defines an S3 backend with DynamoDB-based locking:
+`terraform-modular/` stores its state in S3. The S3 backend uses native state locking through `use_lockfile = true`:
 
 ```hcl
 terraform {
   backend "s3" {
-    bucket         = "tf-state-aws-devops-lab"
-    key            = "global/s3/terraform.tfstate"
-    region         = "eu-north-1"
-    dynamodb_table = "terraform-state-locks"
-    encrypt        = true
+    bucket       = "tf-state-file-aws-devops-lab"
+    key          = "global/s3/terraform.tfstate"
+    region       = "eu-north-1"
+    encrypt      = true
+    use_lockfile = true
   }
 }
 ```
 
-This means:
+S3 stores both the state object and its `.tflock` lock object. This keeps state available across machines and prevents concurrent Terraform operations from modifying it at the same time. The backend bucket must be created before running `terraform init`; Terraform cannot create the bucket it needs to store its own state. No DynamoDB table is used by the current configuration.
 
-- state lives in S3 (encrypted at rest), not in a file that only exists on one laptop
-- DynamoDB provides locking, so two people (or two CI runs) can't `apply` against the same state at the same time
-- state survives a wiped local machine — anyone with the right AWS credentials and this repo can `terraform init` and pick up exactly where the last apply left off
+### Backend prerequisites
 
-### Bootstrap: the bucket and table are created manually, not by this Terraform
-
-Terraform's S3 backend has a chicken-and-egg problem: it can't create the very bucket and table it needs in order to store its own state. So the `tf-state-aws-devops-lab` S3 bucket and `terraform-state-locks` DynamoDB table were created **manually** (AWS Console / one-off AWS CLI commands) *before* `providers.tf` referenced them — they are not managed by any `.tf` file in this repo.
-
-Requirements for that manual setup to work correctly:
-
-- **S3 bucket** — versioning enabled is recommended (lets you recover a previous state file if something goes wrong), and it should block public access.
-- **DynamoDB table** — must have a partition key named exactly **`LockID`** (type `String`). This is the single most common misconfiguration when wiring up this pattern: without a `LockID` key, `terraform plan`/`apply` will fail to acquire a lock even though the table exists.
+The S3 bucket `tf-state-file-aws-devops-lab` must already exist and block public access. Bucket versioning is recommended so prior state versions can be recovered. The bucket and state are managed outside this Terraform configuration.
 
 ### IAM permissions
 
-Whichever AWS identity runs `terraform init` / `plan` / `apply` needs, in addition to the EC2/VPC/ALB permissions implied by the resources themselves:
+The AWS identity used for `terraform init`, `plan`, and `apply` needs the infrastructure permissions required by the resources, plus:
 
-- `s3:GetObject`, `s3:PutObject`, `s3:ListBucket` on the `tf-state-aws-devops-lab` bucket
-- `dynamodb:GetItem`, `dynamodb:PutItem`, `dynamodb:DeleteItem` on the `terraform-state-locks` table
+- `s3:ListBucket` on the `tf-state-file-aws-devops-lab` bucket
+- `s3:GetObject` and `s3:PutObject` on the state object
+- `s3:GetObject`, `s3:PutObject`, and `s3:DeleteObject` on the `.tflock` object
 
-### Notes on the backend block itself
+### Notes on the backend block
 
-- Backend configuration blocks can't reference input variables (`var.aws_region`, etc.) — Terraform reads the backend config before variables are evaluated. That's why the bucket name, table name, and region in `providers.tf` are hardcoded literals rather than pulled from `variables.tf` — this is expected, not an oversight.
-- If a local `terraform-modular/terraform.tfstate` existed before this backend was added, `terraform init` would have prompted to migrate that state into S3. Any future contributor running `terraform init` for the first time after cloning will just download the existing remote state — no migration prompt should appear at that point.
+- Backend configuration blocks can't reference input variables (`var.aws_region`, etc.) because Terraform reads the backend config before variables are evaluated. The bucket name and region are therefore literals in `providers.tf`.
+- If a local state file exists when initializing this backend, Terraform can migrate it to S3. A fresh checkout with no local state downloads the existing remote state.
 
 ### What's still local state
 
@@ -183,7 +175,7 @@ AWS Console -> EC2 -> Target Groups -> web-servers-tg -> Targets
 
 The instance should show as `healthy`.
 
-To confirm locking is working, run `terraform plan` from two terminals at once — the second should block or fail with a "state locked" message referencing the DynamoDB table until the first finishes.
+The `use_lockfile = true` setting enables S3-native locking. Avoid overlapping `plan` or `apply` runs against this state; Terraform will reject a concurrent operation while the `.tflock` object exists.
 
 ## 🔗 Ansible Wiring Through EICE (Complete)
 
@@ -211,8 +203,8 @@ See [07 — Docker Containerisation](./7-docker-containerization.md) for the Com
 ## 🧭 Notes & Remaining Gaps
 
 - The original Phase 04 `terraform/` folder is left in place as the import-based, single-instance reference; `terraform-modular/` is the current version of the infrastructure.
-- Remote Terraform state (S3 + DynamoDB locking) is now configured for `terraform-modular/` — see the "Remote State" section above. `terraform/` (Phase 04) intentionally remains on local state, since it's a legacy reference and not the active infrastructure.
-- The S3 bucket and DynamoDB table backing remote state were provisioned manually, outside of Terraform — see "Bootstrap" above for why.
+- Remote Terraform state with S3-native locking is configured for `terraform-modular/` — see the "Remote State" section above. `terraform/` (Phase 04) intentionally remains on local state, since it's a legacy reference and not the active infrastructure.
+- The S3 backend bucket was provisioned outside of this Terraform configuration.
 - GitHub Actions CI is configured to validate Terraform formatting and configuration, syntax-check the Compose Ansible playbook, and run `ansible-lint`. These checks do not deploy infrastructure; see the repository's [CI workflow](../.github/workflows/ci.yml).
 
 ## 🎯 Expected Outcome
@@ -222,7 +214,7 @@ See [07 — Docker Containerisation](./7-docker-containerization.md) for the Com
 - Traffic reaches the instance only through the ALB
 - Administrative access goes through EICE instead of an open SSH ingress rule
 - Ansible reaches the private-subnet instance automatically through that same EICE path
-- Terraform state for the current infrastructure lives remotely in S3 with DynamoDB locking, instead of on one local machine
+- Terraform state for the current infrastructure lives remotely in S3 with native S3 locking, instead of on one local machine
 - The Phase 05 network design is now reproducible from code, not AWS Console memory
 
 ---

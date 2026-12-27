@@ -12,7 +12,7 @@ This folder shows the code-first phase of the network re-architecture. [Phase 05
 - A **chained security group** design (`alb_sg` -> `app_sg` <- `eice_sg`) instead of one open group
 - An **EC2 Instance Connect Endpoint** for admin access, replacing a bastion host and a public IP on the instance
 - A generated Ansible inventory (`ansible-project/inventory.ini`) keyed on **instance ID**, so Ansible can reach the instance automatically through EICE
-- **Remote Terraform state** in S3 with **DynamoDB locking**, instead of a local `terraform.tfstate`
+- **Remote Terraform state** in S3 with **S3-native locking**, instead of a local `terraform.tfstate`
 
 ---
 
@@ -27,7 +27,7 @@ terraform-modular/
 ├── main.tf                # wires the modules together + generates Ansible inventory
 ├── variables.tf
 ├── terraform.tfvars
-├── providers.tf           # AWS provider config + S3/DynamoDB remote state backend
+├── providers.tf           # AWS provider config + S3 remote state backend with native lock file
 └── outputs.tf
 ```
 
@@ -49,20 +49,20 @@ That single-instance layout was then manually redesigned in Phase 05 for zero pu
 | `variables.tf` | Region, VPC CIDR, AMI, instance type |
 | `terraform.tfvars` | Local non-secret variable values |
 | `outputs.tf` | Instance private IP and ALB DNS name |
-| `providers.tf` | AWS provider config, and the S3 + DynamoDB backend that stores/locks this folder's Terraform state |
+| `providers.tf` | AWS provider config, and the S3 backend with native lock file that stores/locks this folder's Terraform state |
 | `modules/vpc` | Custom VPC, public/private subnets, IGW, NAT gateway |
 | `modules/security_groups` | `alb_sg`, `app_sg`, `eice_sg` |
 | `modules/compute` | EC2 instance, ALB, target group, listener, EICE |
 
 ---
 
-## 🔒 Remote State (S3 + DynamoDB)
+## 🔒 Remote State (S3-native locking)
 
-As of this phase, this folder's Terraform state is stored remotely instead of on a local disk. `providers.tf` configures an S3 backend for state storage and a DynamoDB table for locking, so state survives a wiped machine and two people (or CI runs) can't apply against it at the same time. The bucket and table were provisioned manually ahead of time, since Terraform can't create the backend it depends on to store its own state.
+As of this phase, this folder's Terraform state is stored remotely instead of on a local disk. `providers.tf` configures an S3 backend for state storage and S3-native locking with `use_lockfile = true`, so state survives a wiped machine and concurrent Terraform runs cannot modify the same state at the same time. The bucket was provisioned ahead of time because Terraform cannot create the backend it depends on to store its own state.
 
 `terraform/` (the legacy Phase 04 folder) is unaffected and intentionally still uses local state.
 
-📖 Full setup requirements (bucket/table prerequisites, IAM permissions, DynamoDB key schema): [06 — Terraform Modular Refactor](../docs/6-terraform-modular.md#🔒-remote-state-s3--dynamodb-locking).
+📖 Full setup requirements (bucket prerequisites and IAM permissions): [06 — Terraform Modular Refactor](../docs/6-terraform-modular.md#-remote-state-s3-locking).
 
 ---
 
