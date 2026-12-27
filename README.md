@@ -73,7 +73,7 @@ The root README is an overview; implementation notes and phase history live in t
 - [06 — Terraform modular refactor](docs/6-terraform-modular.md)
 - [07 — Docker and Compose deployment](docs/7-docker-containerization.md)
 
-Supporting references: [Ansible deployment](ansible-project/README.md) · [Terraform modules](terraform-modular/README.md)
+Supporting references: [Ansible deployment](ansible-project/README.md) · [Terraform modules](terraform-modular/README.md) · [Troubleshooting and lessons learned](docs/POSTMORTEM.md)
 
 ## Deployment Evidence
 
@@ -91,5 +91,5 @@ These screenshots document the deployment paths and CI checks. The Terraform and
 
 ![GitHub Actions CI checks passing](screenshots/ci-checks-passed.png)
 
-- [CI checks — successful run #6](https://github.com/kjdirectioner/aws-devops-webops-lab/actions/runs/45807829027)
+- [CI checks — successful run #12](https://github.com/kjdirectioner/aws-devops-webops-lab/actions/runs/52063724316)
 - [Deploy Lab workflow](https://github.com/kjdirectioner/aws-devops-webops-lab/actions/workflows/cd.yml)
